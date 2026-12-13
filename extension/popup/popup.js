@@ -1,4 +1,5 @@
 function showUnchecked(label, badge, detail) {
+  document.getElementById("score-card").classList.remove("checking");
   document.getElementById("status-badge").innerText = badge;
   document.getElementById("status-badge").className = "badge idle";
   document.getElementById("verdict-label").innerText = label;
@@ -32,6 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const verdictLabel = document.getElementById("verdict-label");
         const reasonsList = document.getElementById("reasons-list");
 
+        document.getElementById("score-card").classList.remove("checking");
         scoreVal.innerText = `${data.risk_score}`;
         verdictLabel.innerText = data.verdict;
 

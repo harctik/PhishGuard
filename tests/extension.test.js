@@ -110,7 +110,7 @@ test("content script warns only on MALICIOUS", () => {
 // Runs popup.js with shared.js and returns the text of each element it wrote to.
 async function popupFor(tabUrl, fetchImpl) {
   const elements = {};
-  const element = () => ({ innerText: "", className: "", style: {}, replaceChildren() {}, appendChild() {} });
+  const element = () => ({ innerText: "", className: "", style: {}, classList: { add() {}, remove() {} }, replaceChildren() {}, appendChild() {} });
   const context = vm.createContext({
     URL, AbortSignal,
     fetch: fetchImpl,

@@ -47,7 +47,7 @@
         <p class="lede">Pick an address. These are saved outputs of <code>evaluate_url</code> from the code in this repository, including one miss and one false alarm. This page doesn't scan anything live, and none of these links is opened.</p>
         <div class="bench-grid">
           <div class="specimens" id="specimens" role="group" aria-label="Sample addresses"></div>
-          <div class="result" aria-live="polite">
+          <div class="result">
             <div class="result-head">
               <div class="score"><span id="r-score">--</span><small>out of 100</small></div>
               <div>
@@ -59,8 +59,13 @@
               <i id="r-fill"></i><b style="left:25%"></b><b style="left:60%"></b>
             </div>
             <div class="scale" aria-hidden="true"><span style="left:0">safe</span><span style="left:25%">suspicious 25</span><span style="left:60%">malicious 60</span></div>
+            <div class="r-scan-box" id="r-scan-box" hidden>
+              <p>Saved result, replayed rule by rule</p>
+              <ol class="r-scan" id="r-scan"></ol>
+            </div>
             <ul id="r-reasons"></ul>
             <p class="r-note" id="r-note"></p>
+            <p class="sr" id="r-live" aria-live="polite"></p>
           </div>
         </div>
         <noscript><p>The sample viewer needs JavaScript. The rules table below describes the scoring in full.</p></noscript>

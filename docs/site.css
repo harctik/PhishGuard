@@ -12,8 +12,7 @@
   --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 body { background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); }
 img { max-width: 100%; }
 a { color: inherit; }
@@ -150,3 +149,53 @@ pre { background: var(--ink); color: var(--paper); padding: 24px; overflow-x: au
   .foot { margin-top: 72px; }
   .foot a { margin-left: 0; }
 }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.r-scan-box { margin-top: 6px; }
+.r-scan-box[hidden] { display: none; }
+.r-scan-box > p { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+.r-scan { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+.result .r-scan li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 6px; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.r-scan b { font: 500 12px/1.4 var(--mono); }
+.result .r-scan li.hit { background: var(--ink); color: var(--paper); }
+.pending { visibility: hidden; }
+
+/* Motion: smooth glides along the slant of the mark. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+
+  @keyframes v-glide { from { opacity: 0; transform: translate(-34px, 12px) skewX(-7deg); } }
+  @keyframes v-cut { from { clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%); } to { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); } }
+  @keyframes v-drop { from { opacity: 0; transform: translateY(-10px); } }
+  @keyframes v-sweep { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+
+  .top > * { animation: v-drop .7s cubic-bezier(.16, 1, .3, 1) backwards; }
+  .hero-copy > * { animation: v-glide .9s cubic-bezier(.16, 1, .3, 1) backwards; }
+  .hero-copy > :nth-child(2) { animation-delay: .12s; }
+  .hero-copy > :nth-child(3) { animation-delay: .24s; }
+  .hero-mark { animation: v-cut 1.1s cubic-bezier(.65, 0, .35, 1) .1s backwards; }
+
+  .v-wait { opacity: 0; }
+  .v-in { animation: v-glide .8s cubic-bezier(.16, 1, .3, 1) calc(var(--i, 0) * 110ms) backwards; }
+
+  .result .r-scan li { transition: background-color .25s ease, color .25s ease, transform .25s ease; }
+  .result .r-scan li.hit { transform: translateX(4px); }
+  .r-url.scanning { background: linear-gradient(105deg, transparent 40%, rgba(179, 38, 46, .28) 50%, transparent 60%) no-repeat; background-size: 45% 100%; animation: v-sweep .9s ease-in-out 2; }
+  .meter i { transition: width .2s ease-out, background-color .2s; }
+
+  nav a:not(.nav-code) { border-bottom: 0; background: linear-gradient(var(--ink), var(--ink)) right bottom / 0 2px no-repeat; transition: background-size .35s ease; padding-bottom: 6px; }
+  nav a:not(.nav-code):hover, nav a:not(.nav-code):focus-visible { background-position: left bottom; background-size: 100% 2px; }
+  .nav-code, .link { transition: background-color .25s, color .25s, text-underline-offset .25s; }
+  .link:hover, .link:focus-visible { text-underline-offset: 9px; }
+  .button { display: inline-block; transition: transform .3s cubic-bezier(.16, 1, .3, 1), background-color .3s; }
+  .button:hover, .button:focus-visible { transform: translate(6px, -2px); }
+  .specimens button { transition: padding .3s cubic-bezier(.16, 1, .3, 1), background-color .3s, color .3s; }
+  .specimens button:hover, .specimens button:focus-visible { padding-left: 28px; padding-right: 4px; }
+  .shot-row img { transition: transform .4s cubic-bezier(.16, 1, .3, 1); }
+  .shot-row figure:hover img { transform: translateY(-8px); }
+  .limits div { transition: box-shadow .35s ease; }
+  .limits div:hover { box-shadow: inset 0 3px 0 var(--ink); }
+  tbody tr { transition: background-color .3s; }
+  tbody tr:hover { background: #222220; }
+}
+@media print { .v-wait { opacity: 1; } .pending { visibility: visible; } }

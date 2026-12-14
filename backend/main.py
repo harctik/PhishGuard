@@ -1,6 +1,5 @@
 """
-Vanguard FastAPI Backend Service
-Exposes REST endpoints for real-time URL inspection, bulk evaluation, and health checks.
+The local Vanguard service: scores one address or a batch, and reports that it is running.
 """
 
 from fastapi import FastAPI, HTTPException
@@ -71,7 +70,7 @@ def check_url_text(url: str) -> None:
 
 @app.post("/scan")
 def scan_url(request: URLScanRequest) -> Dict[str, Any]:
-    """Inspects a single URL and returns multi-signal phishing risk assessment."""
+    """Scores a single address against the rules."""
     url = request.url.strip()
     if not url:
         raise HTTPException(status_code=400, detail="URL cannot be empty")
@@ -92,7 +91,7 @@ def scan_one_of_many(url: str) -> Dict[str, Any]:
 
 @app.post("/scan/bulk")
 def scan_bulk(request: BulkScanRequest) -> List[Dict[str, Any]]:
-    """Inspects a batch of URLs, one after another."""
+    """Scores up to 100 addresses, one after another."""
     if len(request.urls) > 100:
         raise HTTPException(status_code=400, detail="Bulk limit is 100 URLs per request")
     urls = [u.strip() for u in request.urls if u.strip()]

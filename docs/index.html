@@ -3,12 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <title>Vanguard: phishing URL scoring for Chrome</title>
-  <meta name="description" content="A Chrome extension and a small FastAPI service that score a web address against a fixed set of phishing rules, on your own machine.">
+  <meta name="description" content="Check a web address against ten fixed phishing rules, in your browser. Vanguard is the same detector as a Chrome extension with a small service on your own machine.">
+  <link rel="canonical" href="https://harctik.github.io/PhishGuard/">
+  <meta name="theme-color" content="#e3e2df">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Vanguard: read the address before you type the password">
+  <meta property="og:description" content="Ten fixed phishing rules, run on a web address in your browser. The address stays in your tab.">
+  <meta property="og:url" content="https://harctik.github.io/PhishGuard/">
+  <meta property="og:image" content="https://harctik.github.io/PhishGuard/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Vanguard mark and wordmark beside an address split into its parts">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Michroma&display=swap">
+  <link rel="preload" href="fonts/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -16,10 +28,11 @@
 
   <header class="top wrap">
     <a class="brand" href="#main">
-      <img src="assets/mark.svg" alt="" width="44" height="31">
+      <img src="assets/mark.svg" alt="" width="44" height="25">
       <img src="assets/wordmark.svg" alt="Vanguard" width="137" height="12">
     </a>
-    <nav aria-label="Sections">
+    <button class="menu" type="button" id="menu" aria-expanded="false" aria-controls="nav" hidden>Menu</button>
+    <nav id="nav" aria-label="Sections">
       <a href="#how">How it works</a>
       <a href="#rules">Rules</a>
       <a href="#limits">Limits</a>
@@ -29,55 +42,71 @@
   </header>
 
   <main id="main">
-    <section class="hero wrap">
-      <div class="hero-copy">
-        <h1>Read the address before you type the password.</h1>
-        <p>Vanguard is a Chrome extension with a small Python service behind it. It scores the address of the page you're on against ten fixed rules and tells you which ones matched. The service runs on your own machine.</p>
-        <p class="actions">
-          <a class="button" href="#setup">Run it locally</a>
-          <a class="link" href="#rules">See every rule</a>
-        </p>
-      </div>
-      <svg class="hero-mark" viewBox="210 81.3 1016 577.2" aria-hidden="true"><path class="pl" d="M224.4 658.2L379.8 569.1L379.8 365.7L535.4 275.6L548.6 262.2L548.6 80.1L529.8 82.2L211.1 266.4L211.1 658.9Z"/><path class="pr" d="M1224.9 657.6L1224.9 266.8L907.5 84.4L886.0 81.4L886.0 268.6L1054.7 366.5L1054.7 570.1L1205.7 656.1Z"/><path class="pc" d="M1004.0 402.2L861.6 318.1L717.0 400.6L573.8 318.7L429.4 401.7L718.0 568.7Z"/></svg>
+    <div class="console wrap">
+    <section class="ask" aria-labelledby="hero-title">
+      <h1 id="hero-title">Read the address before you type the password.</h1>
+      <p class="hero-lede">Type or paste a web address. <code>detector.py</code>, the same file the Chrome extension relies on, scores it against ten fixed rules right here in your browser.</p>
+      <form class="check" id="check" novalidate>
+        <label for="url">Web address to check</label>
+        <div class="field">
+          <input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="8192" placeholder="paypa1.com/signin">
+          <button type="submit" id="submit">Check address</button>
+        </div>
+        <p class="hint">The address stays in this tab. The first check downloads the Python runtime, about 6&nbsp;MB, from cdn.jsdelivr.net.</p>
+        <p class="form-error" id="form-error" role="alert"></p>
+      </form>
+      <noscript><p class="noscript">Checking addresses needs JavaScript. The rules table below describes the scoring in full.</p></noscript>
+      <div class="typed-slot" id="typed-slot"></div>
     </section>
 
-    <section class="bench" aria-labelledby="bench-title">
-      <div class="wrap">
-        <h2 id="bench-title">What the detector says</h2>
-        <p class="lede">Pick an address. These are saved outputs of <code>evaluate_url</code> from the code in this repository, including one miss and one false alarm. This page doesn't scan anything live, and none of these links is opened.</p>
-        <div class="bench-grid">
-          <div class="specimens" id="specimens" role="group" aria-label="Sample addresses"></div>
-          <div class="result">
-            <div class="result-head">
-              <div class="score"><span id="r-score">--</span><small>out of 100</small></div>
-              <div>
-                <span class="verdict" id="r-verdict"></span>
-                <p class="r-url" id="r-url"></p>
-              </div>
-            </div>
-            <div class="meter" aria-hidden="true">
-              <i id="r-fill"></i><b style="left:25%"></b><b style="left:60%"></b>
-            </div>
-            <div class="scale" aria-hidden="true"><span style="left:0">safe</span><span style="left:25%">suspicious 25</span><span style="left:60%">malicious 60</span></div>
-            <div class="r-scan-box" id="r-scan-box" hidden>
-              <p>Saved result, replayed rule by rule</p>
-              <ol class="r-scan" id="r-scan"></ol>
-            </div>
-            <ul id="r-reasons"></ul>
-            <p class="r-note" id="r-note"></p>
-            <p class="sr" id="r-live" aria-live="polite"></p>
+    <section class="samples" id="samples" aria-labelledby="samples-title" hidden>
+      <h2 id="samples-title">Or try one</h2>
+      <p class="samples-note">Saved results, including a miss and a false alarm. None of these links is opened.</p>
+      <ul class="specimens" id="specimens"></ul>
+    </section>
+
+    <div class="result-slot" id="result-slot" hidden>
+      <section class="result" id="result" aria-labelledby="result-title" tabindex="-1">
+        <h2 id="result-title" class="sr">Result</h2>
+        <div class="result-head">
+          <svg class="gate" id="gate" data-state="idle" viewBox="80 40 1276 660" aria-hidden="true">
+            <path class="pl" d="M224.4 658.2L379.8 569.1L379.8 365.7L535.4 275.6L548.6 262.2L548.6 80.1L529.8 82.2L211.1 266.4L211.1 658.9Z"/>
+            <path class="pr" d="M1224.9 657.6L1224.9 266.8L907.5 84.4L886 81.4L886 268.6L1054.7 366.5L1054.7 570.1L1205.7 656.1Z"/>
+            <path class="pc" d="M1004 402.2L861.6 318.1L717 400.6L573.8 318.7L429.4 401.7L718 568.7Z"/>
+          </svg>
+          <div>
+            <p class="score"><span id="r-score">--</span> <small>out of 100</small></p>
+            <p class="verdict-line"><span class="verdict" id="r-verdict">not checked</span></p>
           </div>
         </div>
-        <noscript><p>The sample viewer needs JavaScript. The rules table below describes the scoring in full.</p></noscript>
-      </div>
-    </section>
+        <p class="source" id="r-source"></p>
+        <div class="meter" aria-hidden="true"><i id="r-fill"></i><b class="at-25"></b><b class="at-60"></b></div>
+        <div class="scale" aria-hidden="true"><span>safe</span><span class="at-25">suspicious 25</span><span class="at-60">malicious 60</span></div>
 
-    <section class="wrap block" id="how">
-      <h2>How it works</h2>
+        <div class="status" id="r-status" hidden>
+          <p id="r-status-text" role="status"></p>
+          <button type="button" class="ghost" id="r-retry" hidden>Try again</button>
+        </div>
+
+        <div class="r-body" id="r-body">
+          <div class="dissect" id="r-dissect" role="group" aria-label="The address in parts"></div>
+          <ul class="swaps" id="r-swaps" aria-label="Characters that are not what they look like"></ul>
+          <ul class="reasons" id="r-reasons" aria-label="Rules that matched"></ul>
+          <p class="r-note" id="r-note"></p>
+          <button type="button" class="ghost" id="r-rescore" hidden>Score it again in your browser</button>
+        </div>
+        <p class="sr" id="r-announce" aria-live="polite"></p>
+      </section>
+    </div>
+    </div>
+
+    <section class="wrap block" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works in Chrome</h2>
+      <div class="path" aria-hidden="true"><i></i><b></b><b></b><b></b></div>
       <ol class="flow">
         <li>
-          <h3>The page loads</h3>
-          <p>Once the page has loaded, the content script hands its address to the extension's service worker, which drops the <code>#</code> fragment and masks any username or password. It checks only that address. It doesn't read the page's text or links.</p>
+          <h3>The address changes</h3>
+          <p>The content script hands the page's address to the extension's service worker, on load and again when a single-page site moves on. The worker drops the <code>#</code> fragment and masks any username or password. It doesn't read the page's text or links.</p>
         </li>
         <li>
           <h3>Your machine scores it</h3>
@@ -85,71 +114,75 @@
         </li>
         <li>
           <h3>You get told</h3>
-          <p>At 60 or more, a warning bar appears at the top of the page. Open the toolbar popup on any tab to see the score and the matched rules. The popup scans again each time you open it. If a page can't be checked, the toolbar icon shows <code>?</code>.</p>
+          <p>A warning bar slides in for a score of 60 or more, or for lookalike letters. The toolbar popup shows the host, the score and the points for each rule. If a page can't be checked, the icon shows <code>?</code>.</p>
         </li>
       </ol>
     </section>
 
     <section class="wrap block shots" aria-labelledby="shots-title">
       <h2 id="shots-title">The popup</h2>
-      <p class="lede">Rendered in headless Chrome from the shipped popup files. The browser's tab lookup was stubbed to supply the sample address; scores come from a locally running backend.</p>
+      <p class="lede">Rendered in headless Chromium from the shipped popup files, with the browser's tab lookup stubbed to supply each address.</p>
       <div class="shot-row">
-        <figure><img src="screenshots/popup_threat_alert.png" width="320" alt="Popup showing a high risk score with three matched rules" loading="lazy"><figcaption>A lookalike sign-in address</figcaption></figure>
-        <figure><img src="screenshots/popup_secure.png" width="320" alt="Popup showing a score of 0 and a low risk badge" loading="lazy"><figcaption>No rule matched</figcaption></figure>
-        <figure><img src="screenshots/popup_offline.png" width="320" alt="Popup saying the backend is offline and the page was not checked" loading="lazy"><figcaption>Backend not running</figcaption></figure>
+        <figure><img src="screenshots/popup_threat_alert.png" width="360" height="600" alt="Popup showing a high score for a lookalike address, with points for each matched rule" loading="lazy"><figcaption>A lookalike sign-in address</figcaption></figure>
+        <figure><img src="screenshots/popup_secure.png" width="360" height="600" alt="Popup showing a score of 0 and no matched rules" loading="lazy"><figcaption>No rule matched</figcaption></figure>
+        <figure><img src="screenshots/popup_offline.png" width="360" height="600" alt="Popup explaining that the local service is not running, with the command to start it" loading="lazy"><figcaption>Service not running</figcaption></figure>
       </div>
     </section>
 
-    <section class="rules" id="rules">
+    <section class="rules" id="rules" aria-labelledby="rules-title">
       <div class="wrap">
-        <h2>Every rule, and what it's worth</h2>
+        <h2 id="rules-title">Every rule, and what it's worth</h2>
         <p class="lede">The whole scoring model, as written in <code>backend/detector.py</code>. Points add up and stop at 100.</p>
         <table>
-          <thead><tr><th scope="col">Rule</th><th scope="col">Matches when</th><th scope="col" class="pts">Points</th></tr></thead>
+          <thead><tr><th scope="col">Rule</th><th scope="col">Matches when</th><th scope="col" class="pts">Points</th><th scope="col" class="try-col">Example</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Lookalike characters</th><td>After punycode is decoded, a hostname label mixes writing systems (Latin with Chinese, Japanese or Korean is allowed), is wholly Latin-looking Cyrillic or Greek, or imitates a listed brand. Punycode that doesn't decode also matches.</td><td class="pts">45</td></tr>
-            <tr><th scope="row">Internationalised name</th><td>Any other hostname with a punycode label (<code>xn--</code>) or a non-ASCII character. Not added on top of the rule above.</td><td class="pts">15</td></tr>
-            <tr><th scope="row">Brand name</th><td>The hostname contains paypal, apple, google, microsoft, amazon, netflix, chase, wellsfargo, bankofamerica, binance or coinbase, and its registrable domain isn't exactly that name on an accepted ending (.com, a listed co. or com. country ending, or .de .fr .it .es .nl .ca .in .ie .at .be .ch .se .pl).</td><td class="pts">40</td></tr>
-            <tr><th scope="row">IP address</th><td>The host is a bare IPv4 address. IPv6 isn't checked.</td><td class="pts">35</td></tr>
-            <tr><th scope="row">At sign</th><td><code>@</code> appears anywhere in the address.</td><td class="pts">30</td></tr>
-            <tr><th scope="row">Risky ending</th><td>The hostname ends in .xyz, .top, .buzz, .club, .work, .cfd, .sbs or .cam.</td><td class="pts">20</td></tr>
-            <tr><th scope="row">Sign-in words</th><td>The path or query contains at least two of: login, signin, verify, secure, update, banking, account, password, credential, auth, wallet, recover.</td><td class="pts">20</td></tr>
-            <tr><th scope="row">Random-looking host</th><td>The Shannon entropy of the hostname is above 4.2.</td><td class="pts">20</td></tr>
-            <tr><th scope="row">Deep subdomains</th><td>Three or more labels sit in front of the registrable domain.</td><td class="pts">15</td></tr>
-            <tr><th scope="row">No HTTPS</th><td>The address doesn't use <code>https</code>. An address sent without a scheme is treated as <code>http</code>.</td><td class="pts">10</td></tr>
+            <tr><th scope="row">Lookalike characters</th><td>A hostname label, decoded from punycode, spells a listed brand with lookalike letters, accents or digits (60). Or it mixes writing systems (Latin with Chinese, Japanese or Korean is allowed), is wholly Latin-looking Cyrillic or Greek, or doesn't decode (45).</td><td class="pts">60 or 45</td><td class="try-col"><button type="button" class="try" data-rule="lookalike" data-url="https://paypa1.com/">Try it</button></td></tr>
+            <tr><th scope="row">Internationalised name</th><td>Any other hostname with a punycode label (<code>xn--</code>) or a non-ASCII character. Not added on top of the rule above.</td><td class="pts">15</td><td class="try-col"><button type="button" class="try" data-rule="idn" data-url="https://xn--mnchen-3ya.de/">Try it</button></td></tr>
+            <tr><th scope="row">Brand name</th><td>The hostname names paypal, apple, google, microsoft, amazon, netflix, chase, wellsfargo, bankofamerica, binance or coinbase on a domain that isn't the brand's. apple, amazon and chase count only as words, alone or joined to words like id or login.</td><td class="pts">40</td><td class="try-col"><button type="button" class="try" data-rule="brand" data-url="https://paypal-support.example.com/">Try it</button></td></tr>
+            <tr><th scope="row">IP address</th><td>The host is an IPv4 address, written any way a browser accepts, or an IPv6 address.</td><td class="pts">35</td><td class="try-col"><button type="button" class="try" data-rule="ip" data-url="https://2130706433/">Try it</button></td></tr>
+            <tr><th scope="row">At sign</th><td>There is an <code>@</code> before the hostname, so what reads like the site is only a username.</td><td class="pts">30</td><td class="try-col"><button type="button" class="try" data-rule="at" data-url="https://accounts.google.com@example.com/">Try it</button></td></tr>
+            <tr><th scope="row">Risky ending</th><td>The hostname ends in .xyz, .top, .buzz, .club, .work, .cfd, .sbs or .cam.</td><td class="pts">20</td><td class="try-col"><button type="button" class="try" data-rule="tld" data-url="https://example.xyz/">Try it</button></td></tr>
+            <tr><th scope="row">Sign-in words</th><td>The path or query contains at least two of: login, signin, verify, secure, update, banking, account, password, credential, auth, wallet, recover.</td><td class="pts">20</td><td class="try-col"><button type="button" class="try" data-rule="words" data-url="https://example.com/login/verify">Try it</button></td></tr>
+            <tr><th scope="row">Random-looking host</th><td>The Shannon entropy of the hostname is above 4.2.</td><td class="pts">20</td><td class="try-col"><button type="button" class="try" data-rule="entropy" data-url="https://q7x9k2mf4zb8nv3jd6r1hs5gp0tc.example/">Try it</button></td></tr>
+            <tr><th scope="row">Deep subdomains</th><td>Three or more labels sit in front of the registrable domain.</td><td class="pts">15</td><td class="try-col"><button type="button" class="try" data-rule="depth" data-url="https://a.b.c.example.com/">Try it</button></td></tr>
+            <tr><th scope="row">No HTTPS</th><td>The address doesn't use <code>https</code>. An address written without a scheme is treated as <code>http</code>.</td><td class="pts">10</td><td class="try-col"><button type="button" class="try" data-rule="http" data-url="http://example.com/">Try it</button></td></tr>
           </tbody>
         </table>
         <p class="thresholds"><span><i class="dot safe"></i>0 to 24: safe</span><span><i class="dot warn"></i>25 to 59: suspicious</span><span><i class="dot bad"></i>60 to 100: malicious</span></p>
       </div>
     </section>
 
-    <section class="wrap block" id="limits">
-      <h2>Where it falls short</h2>
+    <section class="wrap block" id="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">Where it falls short</h2>
       <p class="lede">Treat a low score as "no rule matched", never as "this site is fine".</p>
       <dl class="limits">
         <div><dt>It only reads the address</dt><dd>A phishing page on an ordinary-looking or hijacked domain will score low. There's no blocklist, reputation lookup or page analysis.</dd></div>
-        <div><dt>The brand check is blunt</dt><dd><code>pineapple.com</code> contains <code>apple</code>, so it's flagged, as are other domains the brands own. <code>paypa1.com</code> isn't. Brand names on accepted endings are trusted without an ownership check.</dd></div>
-        <div><dt>Short lookalike lists</dt><dd>The lookalike letters and two-part endings are short built-in lists. IPv6 hosts aren't matched by the IP rule.</dd></div>
+        <div><dt>No spelling check</dt><dd><code>microsfot.com</code> passes. Only lookalike letters, accents and a few digits are read as the letters they imitate.</dd></div>
+        <div><dt>Words can collide</dt><dd><code>green-apple-farm.com</code> is flagged, because apple is a whole word there.</dd></div>
+        <div><dt>Short built-in lists</dt><dd>Brands, lookalike letters, brand-run domains and two-part endings are short lists. Brand names on accepted endings are trusted without an ownership check.</dd></div>
         <div><dt>It warns after loading</dt><dd>Vanguard doesn't block navigation. The page has already loaded when the bar appears.</dd></div>
         <div><dt>Quiet when offline</dt><dd>If the service isn't running, nothing appears in the page. The toolbar icon shows <code>?</code> and the popup says the page wasn't checked.</dd></div>
-        <div><dt>Full addresses are sent locally</dt><dd>Every web address, query string included, goes to <code>localhost:8000</code> over plain HTTP. Fragments are removed and any username or password is masked.</dd></div>
-        <div><dt>No API authentication</dt><dd>Browser access is limited to extensions and pages served from this machine, but other programs aren't restricted. Keep it bound to localhost.</dd></div>
+        <div><dt>Full addresses go to the service</dt><dd>With the extension, every web address, query string included, goes to <code>localhost:8000</code> over plain HTTP. Fragments are removed and any username or password is masked.</dd></div>
+        <div><dt>The API has no sign-in</dt><dd>Browser access is limited to extensions and pages served from this machine, but other programs aren't restricted. Keep it bound to localhost.</dd></div>
       </dl>
     </section>
 
-    <section class="wrap block" id="setup">
-      <h2>Run it locally</h2>
+    <section class="wrap block" id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Run it locally</h2>
       <div class="setup-grid">
         <div>
           <h3>1. Start the service</h3>
           <p>The repository and its folder are still named <code>PhishGuard</code>.</p>
-<pre><code>git clone https://github.com/harctik/PhishGuard.git
+          <div class="code"><pre tabindex="0"><code>git clone https://github.com/harctik/PhishGuard.git
 cd PhishGuard
-python -m venv venv
-venv\Scripts\activate        # Windows
-source venv/bin/activate     # macOS, Linux
-pip install -r requirements.txt
-uvicorn backend.main:app --port 8000</code></pre>
+python -m venv venv</code></pre><button type="button" class="copy">Copy</button></div>
+          <h4>Windows</h4>
+          <div class="code"><pre tabindex="0"><code>venv\Scripts\activate</code></pre><button type="button" class="copy">Copy</button></div>
+          <h4>macOS and Linux</h4>
+          <div class="code"><pre tabindex="0"><code>source venv/bin/activate</code></pre><button type="button" class="copy">Copy</button></div>
+          <h4>Then, on any system</h4>
+          <div class="code"><pre tabindex="0"><code>pip install -r requirements.txt
+uvicorn backend.main:app --port 8000</code></pre><button type="button" class="copy">Copy</button></div>
         </div>
         <div>
           <h3>2. Load the extension</h3>
@@ -163,18 +196,21 @@ uvicorn backend.main:app --port 8000</code></pre>
           </ul>
         </div>
       </div>
+      <p class="sr" id="copy-announce" aria-live="polite"></p>
     </section>
   </main>
 
   <footer class="foot">
     <div class="wrap">
-      <img src="assets/mark.svg" alt="" width="44" height="31">
-      <p>Vanguard 1.0.0</p>
+      <img src="assets/mark.svg" alt="" width="44" height="25">
+      <p>Vanguard 1.0.0. MIT licence.</p>
       <a href="https://github.com/harctik/PhishGuard">github.com/harctik/PhishGuard</a>
+      <a href="#main">Back to top</a>
     </div>
   </footer>
 
   <script src="samples.js"></script>
+  <script src="engine.js"></script>
   <script src="site.js"></script>
 </body>
 </html>

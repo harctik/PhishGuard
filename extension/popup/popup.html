@@ -5,28 +5,53 @@
   <title>Vanguard</title>
   <link rel="stylesheet" href="popup.css">
 </head>
-<body>
+<body data-state="loading">
   <header class="header">
     <div class="brand">
-      <img src="mark.svg" alt="" width="30">
+      <img src="mark.svg" alt="" width="30" height="17">
       <img src="wordmark.svg" alt="Vanguard" width="104">
     </div>
-    <span class="badge idle" id="status-badge">CHECKING</span>
+    <span class="badge" id="status-badge">CHECKING</span>
   </header>
 
   <main>
-    <section class="score-card checking" id="score-card">
-      <div class="score-label">Risk score, 0 to 100</div>
-      <div class="score-val" id="score-val">--</div>
-      <div class="score-sub" id="verdict-label" aria-live="polite">Checking this tab…</div>
+    <section class="where" aria-labelledby="where-label">
+      <h1 class="label" id="where-label">This tab</h1>
+      <p class="host" id="host">&nbsp;</p>
+      <p class="domain" id="domain" hidden></p>
     </section>
 
-    <section class="details">
-      <h2 class="section-title">What was found</h2>
-      <ul id="reasons-list">
-        <li>Waiting for the local backend.</li>
-      </ul>
+    <section class="card">
+      <div>
+        <p class="score" id="score-block" hidden><span class="score-val" id="score-val"></span><span class="score-of">of 100</span></p>
+        <p class="verdict" id="verdict-label" role="status">Checking this tab</p>
+      </div>
+      <svg class="gate" id="gate" data-state="loading" viewBox="80 40 1276 660" aria-hidden="true">
+        <path class="pl" d="M224.4 658.2L379.8 569.1L379.8 365.7L535.4 275.6L548.6 262.2L548.6 80.1L529.8 82.2L211.1 266.4L211.1 658.9Z"/>
+        <path class="pr" d="M1224.9 657.6L1224.9 266.8L907.5 84.4L886 81.4L886 268.6L1054.7 366.5L1054.7 570.1L1205.7 656.1Z"/>
+        <path class="pc" d="M1004 402.2L861.6 318.1L717 400.6L573.8 318.7L429.4 401.7L718 568.7Z"/>
+      </svg>
     </section>
+
+    <section class="details" id="details" aria-labelledby="details-title" hidden>
+      <h2 class="label" id="details-title">Points by rule</h2>
+      <ul id="reasons-list"></ul>
+      <p class="note" id="reasons-note" hidden></p>
+    </section>
+
+    <section class="problem" id="problem" hidden>
+      <p id="problem-detail"></p>
+      <div class="command" id="command-block" hidden>
+        <h2 class="label">Start it from the project folder</h2>
+        <code id="command">uvicorn backend.main:app --port 8000</code>
+        <button type="button" class="quiet" id="copy">Copy command</button>
+      </div>
+    </section>
+
+    <div class="actions" id="actions" hidden>
+      <button type="button" class="again" id="rescan">Check again</button>
+      <p class="when" id="checked-at" aria-live="polite"></p>
+    </div>
   </main>
 
   <footer class="footer">

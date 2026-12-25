@@ -17,8 +17,8 @@ def score(text):
     try:
         url.encode("utf-8")
         return json.dumps({"result": evaluate_url(url)})
-    except ValueError:
-        return json.dumps({"invalid": "URL could not be parsed"})
+    except ValueError as problem:
+        return json.dumps({"invalid": str(problem) or "URL could not be parsed"})
 `;
 
 let booting = null;

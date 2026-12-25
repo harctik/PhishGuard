@@ -83,6 +83,8 @@ h1 { font-size: clamp(1.5rem, 2.6vw, 2.2rem); line-height: 1.35; margin-bottom: 
 
 /* samples: the slanted edge repeats the cut of the mark */
 .samples { grid-area: samples; min-width: 0; background: var(--ink); color: var(--paper); padding: 30px 0 14px; clip-path: polygon(0 26px, 45px 0, 100% 0, 100% 100%, 0 100%); }
+/* Until site.js fills the list the panel keeps its space, so the sections below do not jump. */
+.samples[hidden] { display: block !important; visibility: hidden; min-height: 730px; }
 .samples h2 { font-size: 1.15rem; margin-bottom: 8px; padding-inline: 14px; }
 .samples-note { font-size: 14px; color: #bdbcb6; margin-bottom: 18px; padding-inline: 14px; }
 .specimens { list-style: none; }

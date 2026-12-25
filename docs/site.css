@@ -337,3 +337,15 @@ pre { padding: 18px 20px; overflow-x: auto; font-size: 14px; line-height: 1.9; }
   .v-in { animation: v-glide .7s var(--ease) calc(var(--i, 0) * 100ms) backwards; }
 }
 @media print { .v-wait { opacity: 1; } }
+
+/* 404 page */
+.lost { padding-block: 72px 24px; max-width: 760px; }
+.lost-code { font: 500 14px/1 var(--mono); letter-spacing: .12em; color: var(--bad); margin-bottom: 18px; }
+.lost h1 { margin-bottom: 28px; }
+.lost p { margin-bottom: 18px; color: var(--ink-2); }
+.lost-addr { display: flex; flex-wrap: wrap; font: 500 clamp(15px, 3.6vw, 22px)/1.4 var(--mono); color: var(--ink) !important; margin-bottom: 22px !important; }
+.lost-addr .seg { padding: 2px 0; border-bottom: 2px solid var(--line); }
+.lost-addr .miss { color: var(--bad); border-bottom-color: var(--bad); }
+.lost-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: var(--ink); color: var(--paper); font-weight: 600; text-decoration: none; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.lost-back:hover { background: #000; }
+.lost-back:focus-visible { outline: 3px solid var(--bad); outline-offset: 3px; }

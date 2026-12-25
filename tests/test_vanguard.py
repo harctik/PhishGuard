@@ -158,6 +158,7 @@ def test_swapped_characters_are_named():
     "https://lh3.googleusercontent.com/", "https://login.microsoftonline.com/",
     "https://www.paypalobjects.com/", "https://www.purchase.com/", "https://www.pineapple.com/",
     "https://amazonas.am.gov.br/", "https://blog.google/", "https://paypal1.example.net/x",
+    "https://paypal.me/someone", "https://www.amazon.jobs/", "https://research.google.org/",
 ])
 def test_words_and_brand_run_domains_are_left_alone(url):
     result = evaluate_url(url)

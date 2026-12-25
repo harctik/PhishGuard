@@ -29,14 +29,14 @@ _JOINED = (
 
 # Domains a brand runs that contain its name. A short built-in list; ownership is not looked up.
 BRAND_OWNED_DOMAINS = {
-    "amazon": {"media-amazon.com", "ssl-images-amazon.com"},
-    "apple": {"apple-cloudkit.com", "cdn-apple.com"},
+    "amazon": {"amazon.jobs", "amazon.science", "media-amazon.com", "ssl-images-amazon.com"},
+    "apple": {"apple-cloudkit.com", "apple.news", "cdn-apple.com"},
     "google": {
-        "google-analytics.com", "googleadservices.com", "googleapis.com", "googlesyndication.com",
-        "googletagmanager.com", "googleusercontent.com", "googlevideo.com"
+        "google.dev", "google.org", "google-analytics.com", "googleadservices.com", "googleapis.com",
+        "googlesyndication.com", "googletagmanager.com", "googleusercontent.com", "googlevideo.com"
     },
     "microsoft": {"microsoftonline.com"},
-    "paypal": {"paypalobjects.com"}
+    "paypal": {"paypal.me", "paypalobjects.com"}
 }
 
 # Words commonly used in sign-in phishing paths

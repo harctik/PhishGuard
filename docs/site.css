@@ -339,7 +339,8 @@ pre { padding: 18px 20px; overflow-x: auto; font-size: 14px; line-height: 1.9; }
 @media print { .v-wait { opacity: 1; } }
 
 /* 404 page */
-.lost { padding-block: 72px 24px; max-width: 760px; }
+.lost { padding-block: 72px 24px; }
+.lost > * { max-width: 720px; }
 .lost-code { font: 500 14px/1 var(--mono); letter-spacing: .12em; color: var(--bad); margin-bottom: 18px; }
 .lost h1 { margin-bottom: 28px; }
 .lost p { margin-bottom: 18px; color: var(--ink-2); }

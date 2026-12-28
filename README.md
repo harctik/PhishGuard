@@ -6,13 +6,13 @@ Vanguard is a Manifest V3 Chrome extension with a small FastAPI service behind i
 
 The repository is still named `PhishGuard`, the project's earlier name.
 
-A static project page is in [docs/index.html](docs/index.html). Open it from a clone of the repository.
+**Try it without installing anything:** the [project page](https://harctik.github.io/PhishGuard/) scores any address in your browser. It runs the same `detector.py` through Pyodide in a web worker, loaded the first time you check an address, and the address you type never leaves the tab. The first check downloads about 6 MB of Python runtime from cdn.jsdelivr.net.
 
 ## What it does
 
 1. After a page loads, `content.js` sends that page's address to the service worker, which posts it to `http://localhost:8000/scan`. Only `http` and `https` addresses are sent. The `#` fragment is removed first, and a username or password in the address is replaced by the word `redacted`.
-2. If the verdict is `MALICIOUS`, a dismissible warning bar appears at the top of the page.
-3. The toolbar popup scans the active tab each time you open it and shows the score and the matched rules.
+2. If the verdict is `MALICIOUS`, a dismissible warning bar appears at the top of the page. It names the first reason, offers a way back, and slides in and out (instantly if the system asks for reduced motion). When a single-page site changes address without reloading, the new address is scanned too.
+3. The toolbar popup scans the active tab each time you open it. It shows the host, the score and the points each matched rule added, and has a "Check again" button. If the service is not running it says so and gives the command to start it.
 4. If a page can't be checked (the service doesn't answer within 5 seconds, it returns an error, or the address isn't a web address), the verdict is `UNKNOWN`. The toolbar icon shows `?`, no bar is drawn, and the popup says the page was not checked.
 
 It looks only at the address. It does not read page content or links, block navigation, cache results or use a blocklist.
@@ -23,7 +23,7 @@ It looks only at the address. It does not read page content or links, block navi
 |---|---|---|
 | <img src="docs/screenshots/popup_threat_alert.png" width="260" alt="Popup with a high risk score"> | <img src="docs/screenshots/popup_secure.png" width="260" alt="Popup with a score of 0"> | <img src="docs/screenshots/popup_offline.png" width="260" alt="Popup reporting the page was not checked"> |
 
-These are headless Chrome renders of the shipped popup files. The `chrome.tabs` lookup was stubbed to supply a sample address, and the scores came from a locally running backend.
+These are headless Chromium renders of the shipped popup, loaded as an unpacked extension. The tab lookup was stubbed to supply a sample address, and the scores came from the backend running locally. The offline image was taken with the backend stopped.
 
 ## Scoring rules
 
@@ -31,11 +31,11 @@ Points add up and are capped at 100. Source: [backend/detector.py](backend/detec
 
 | Rule | Matches when | Points |
 |---|---|---|
-| Lookalike characters | After punycode is decoded, a hostname label mixes writing systems (Latin with Chinese, Japanese or Korean is allowed), is written wholly in Cyrillic or Greek letters that look Latin, or imitates a listed brand with lookalike or accented letters. Punycode that doesn't decode also matches | 45 |
+| Lookalike characters | A hostname label, decoded from punycode, spells a listed brand with lookalike letters, accents or digits (60). Or it mixes writing systems (Latin with Chinese, Japanese or Korean is allowed), is wholly Latin-looking Cyrillic or Greek, or doesn't decode (45) | 60 or 45 |
 | Internationalised name | Any other hostname with a punycode label (`xn--`) or a non-ASCII character. Not added on top of the rule above | 15 |
-| Brand name | The hostname contains paypal, apple, google, microsoft, amazon, netflix, chase, wellsfargo, bankofamerica, binance or coinbase, and its registrable domain is not exactly that name on an accepted ending: `.com`, a listed `co.` or `com.` country ending such as `.co.uk` or `.com.au`, or `.de` `.fr` `.it` `.es` `.nl` `.ca` `.in` `.ie` `.at` `.be` `.ch` `.se` `.pl` | 40 |
-| IP address | The host is a bare IPv4 address | 35 |
-| At sign | `@` appears anywhere in the address | 30 |
+| Brand name | The hostname names paypal, apple, google, microsoft, amazon, netflix, chase, wellsfargo, bankofamerica, binance or coinbase on a domain that isn't the brand's own. `apple`, `amazon` and `chase` count only as whole words, alone or joined to words like `id` or `login`. A brand name directly in front of an accepted ending (`.com`, a listed `co.` or `com.` ending, or `.de` `.fr` `.it` `.es` `.nl` `.ca` `.in` `.ie` `.at` `.be` `.ch` `.se` `.pl`), and a short list of domains the brands run (such as `googleapis.com`), are treated as the brand's own | 40 |
+| IP address | The host is an IPv4 address, written any way a browser accepts (dotted, whole number, hex, octal), or an IPv6 address | 35 |
+| At sign | There is an `@` before the hostname, so what reads like the site is only a username. An `@` in the path or query does not count | 30 |
 | Risky ending | The hostname ends in `.xyz` `.top` `.buzz` `.club` `.work` `.cfd` `.sbs` or `.cam` | 20 |
 | Sign-in words | The path or query contains at least two of: login, signin, verify, secure, update, banking, account, password, credential, auth, wallet, recover | 20 |
 | Random-looking host | Shannon entropy of the hostname is above 4.2 | 20 |
@@ -52,16 +52,16 @@ Points add up and are capped at 100. Source: [backend/detector.py](backend/detec
 
 ## Known limits
 
-- A phishing page on an ordinary-looking or hijacked domain scores low.
-- The brand check matches text inside names, so `pineapple.com` (apple) and `purchase.com` (chase) are flagged. So are other domains the brands own, such as `googleapis.com` or `microsoftonline.com`. Misspellings such as `paypa1.com` are not caught.
-- A brand name on an accepted ending is trusted without checking who owns it. The list of two-part endings is a short built-in one, not the full Public Suffix List.
-- The lookalike check uses a short hand-picked table of letters. Other lookalikes get only the 15 internationalised-name points. A genuine name that mixes writing systems, or a real word spelled only with the listed Cyrillic or Greek letters, gets 45.
-- IPv6 hosts are not matched by the IP rule.
-- `@` also matches in a path or query, for example an email address in a link.
-- When a page can't be checked, the only signs are the `?` on the toolbar icon and the popup. Nothing appears in the page.
-- Every web address you visit with the extension on, including its query string, is sent to `localhost:8000` over plain HTTP. This stays on your machine, but whatever program is listening on that port receives it. If you change `API_ENDPOINT` in [extension/shared.js](extension/shared.js) to another machine, use HTTPS and update the extension's text, which names `localhost:8000`.
-- The API has no authentication. Cross-origin browser access is limited to extensions (any extension ID) and pages served from `localhost`, `127.0.0.1` or `[::1]` on any port. This does not restrict other programs, so keep it bound to localhost.
-- Addresses longer than 8192 characters are not scored. The limit is applied after the request body has been read.
+- It only reads the address. A phishing page on an ordinary-looking or hijacked domain scores low. There is no blocklist, reputation lookup or page analysis.
+- There is no spelling check: `microsfot.com` passes. Only lookalike letters, accents and a few digits are read as the letters they imitate.
+- Words can collide. `green-apple-farm.com` is flagged because `apple` is a whole word there.
+- The brand list, the lookalike letter table, the list of brand-run domains and the list of two-part endings are short and hand-picked. The endings list is not the Public Suffix List. A brand name on an accepted ending is trusted without checking who owns it.
+- A genuine name that mixes writing systems, or a real word spelled only with the listed Cyrillic or Greek letters, gets 45.
+- It warns after the page has loaded. Navigation is not blocked.
+- When a page can't be checked, the signs are the `?` on the toolbar icon and the popup. Nothing appears in the page.
+- Every web address you visit with the extension on, including its query string, is sent to `localhost:8000` over plain HTTP. Fragments are removed and any username or password is replaced first. The traffic stays on your machine, but whatever program is listening on that port receives it. If you change `API_ENDPOINT` in [extension/shared.js](extension/shared.js) to another machine, use HTTPS and update the extension's text and permissions, which name `localhost:8000`.
+- The API has no authentication. Cross-origin browser access is limited to extensions (any extension ID) and pages served from `localhost`, `127.0.0.1` or `[::1]`. This does not restrict other programs, so keep it bound to localhost.
+- Addresses longer than 8192 characters are not scored.
 
 ## Setup
 
@@ -88,11 +88,12 @@ Then load the extension:
 ### Tests
 
 ```bash
+pip install -r requirements-dev.txt
 pytest tests/ -v
 node --test tests/extension.test.js
 ```
 
-The second command tests the extension scripts against a stubbed browser and needs Node.js.
+The second command tests the extension scripts against a stubbed browser and needs Node.js. `tests/test_demo.py` checks that the copy of the detector used by the project page is identical to `backend/detector.py`, and that the page's sample results are current. If it fails, run `python scripts/sync_demo.py`.
 
 ## API
 
@@ -103,43 +104,38 @@ The second command tests the extension scripts against a stubbed browser and nee
 | `POST /scan` | Score one address: `{"url": "..."}`. An empty, unparseable or over-long (more than 8192 characters) address returns 400. |
 | `POST /scan/bulk` | Score up to 100 addresses of up to 8192 characters each: `{"urls": ["..."]}`. Going over either limit returns 400. An unparseable address gets an `UNKNOWN` entry with a `null` score. Blank entries are skipped. |
 
-Response from `POST /scan` for `http://xn--pypal-4ve.com/login/verify.php`:
+Response from `POST /scan` for `http://paypa1.com/login/verify`, with the `parts` and `features` blocks left out:
 
 ```json
 {
-  "url": "http://xn--pypal-4ve.com/login/verify.php",
-  "hostname": "xn--pypal-4ve.com",
-  "risk_score": 75,
+  "url": "http://paypa1.com/login/verify",
+  "hostname": "paypa1.com",
+  "domain": "paypa1.com",
+  "risk_score": 90,
   "verdict": "MALICIOUS",
-  "entropy": 3.6901,
+  "warn": true,
+  "entropy": 2.9219,
   "reasons": [
-    "Punycode or non-ASCII homoglyph character spoofing detected",
+    "Lookalike characters spell a brand name: paypal",
     "Multiple credential-harvesting keywords found: login, verify",
     "Unencrypted HTTP transmission"
   ],
-  "features": {
-    "hostname": "xn--pypal-4ve.com",
-    "url_length": 41,
-    "is_ip_host": false,
-    "subdomain_count": 0,
-    "keywords_found": [
-      "login",
-      "verify"
-    ],
-    "brand_mentions": [],
-    "has_risky_tld": false,
-    "uses_https": false,
-    "has_at_symbol": false
-  },
+  "matches": [
+    { "rule": "lookalike", "title": "Lookalike characters", "points": 60, "part": "host" },
+    { "rule": "words", "title": "Sign-in words", "points": 20, "part": "path" },
+    { "rule": "http", "title": "No HTTPS", "points": 10, "part": "scheme" }
+  ],
   "homoglyph_analysis": {
-    "is_punycode": true,
-    "is_idn": true,
-    "has_mixed_script": true,
-    "non_ascii_count": 0,
+    "imitates": ["paypal"],
+    "swaps": [
+      { "char": "1", "codepoint": "U+0031", "name": "DIGIT ONE", "looks_like": "l" }
+    ],
     "spoofed": true
   }
 }
 ```
+
+Each entry in `matches` also carries a `reason` and a longer `detail`. The `matches` list is what the popup and the project page display.
 
 ## Layout
 
@@ -147,31 +143,33 @@ Response from `POST /scan` for `http://xn--pypal-4ve.com/login/verify.php`:
 PhishGuard/
 ├── backend/
 │   ├── main.py              # FastAPI routes
-│   └── detector.py          # Scoring rules
+│   └── detector.py          # Scoring rules, standard library only
 ├── extension/
 │   ├── manifest.json        # Manifest V3 configuration
-│   ├── shared.js            # Backend call used by the worker and popup
+│   ├── shared.js            # Address cleanup, backend call, badge
 │   ├── background.js        # Service worker that handles page scans
 │   ├── content.js           # Sends the page address, draws the warning bar
-│   ├── icons/
+│   ├── fonts/, icons/
 │   └── popup/               # Toolbar popup
-├── docs/                    # Project page, brand assets, popup renders
+├── docs/                    # Project page (GitHub Pages)
+│   ├── index.html, site.css, site.js
+│   ├── worker.js, engine.js # Pyodide worker that runs py/detector.py
+│   ├── py/detector.py       # Copy of backend/detector.py
+│   ├── 404.html, assets/, fonts/, screenshots/
+├── scripts/sync_demo.py     # Refreshes docs/py and docs/samples.js
 ├── tests/
 │   ├── test_vanguard.py     # Detector and API
-│   └── extension.test.js    # Extension scripts
+│   ├── test_demo.py         # Project page stays in sync with the detector
+│   ├── extension.test.js    # Extension scripts
+│   └── smoke/               # Browser smoke test of the project page
+├── LICENSE
 ├── pyproject.toml
-└── requirements.txt
+├── requirements.txt         # Runtime
+└── requirements-dev.txt     # Tests and lint
 ```
 
----
+## Licence
 
-## Author and Engineering Attribution
+[MIT](LICENSE). The bundled fonts (IBM Plex, Michroma) are under the SIL Open Font Licence; the licence texts are in `docs/fonts/`.
 
-All architecture, heuristic formulations, backend API development, and Chrome Extension Manifest V3 implementation in this repository were engineered end-to-end by Avvari Naga Harthikanand (Harthik).
-
-Developer: Avvari Naga Harthikanand
-Location: Bangalore, Karnataka, India
-LinkedIn: https://www.linkedin.com/in/harthik
-GitHub: https://github.com/harctik
-Email: harthikanand90@gmail.com
-License: MIT License
+Built by [Avvari Naga Harthikanand](https://github.com/harctik).

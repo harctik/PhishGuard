@@ -1,0 +1,11 @@
+/* Loaded only when scripts are off: show the section links in the header instead of the Menu button. */
+@media (max-width: 860px) {
+  .menu { display: none !important; }
+  .has-menu nav {
+    position: static; flex-direction: row; align-items: center; gap: 0 18px; background: none; border: 0; padding: 0;
+    visibility: visible; opacity: 1; clip-path: none;
+  }
+  .has-menu nav a { min-height: 44px; border-bottom: 0; }
+  .has-menu nav .nav-code { border: 1px solid var(--ink); padding-inline: 18px; }
+}
+.samples[hidden] { display: none !important; }

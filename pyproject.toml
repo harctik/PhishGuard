@@ -5,13 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vanguard"
 version = "1.0.0"
-description = "Rule-based phishing URL scoring with a Chrome extension"
+description = "Scores a web address against ten fixed rules. A Chrome extension and a local FastAPI service."
 readme = "README.md"
 requires-python = ">=3.10"
+license = { file = "LICENSE" }
 authors = [
-  { name = "Avvari Naga Harthikanand", email = "harthikanand90@gmail.com" }
+  { name = "Avvari Naga Harthikanand" }
 ]
-keywords = ["cybersecurity", "phishing-detection", "fastapi", "chrome-extension", "infosec"]
+keywords = ["phishing", "url", "fastapi", "chrome-extension"]
+
+[project.urls]
+Homepage = "https://harctik.github.io/PhishGuard/"
+Repository = "https://github.com/harctik/PhishGuard"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
